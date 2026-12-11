@@ -3,7 +3,8 @@ import { Check, Columns3, Copy, Plus, Table2, Upload } from "@lucide/vue";
 import { useClipboard } from "@vueuse/core";
 import { computed, ref } from "vue";
 import { Button } from "@/components/ui/button";
-import { importFiles, recorderTick, result, sources } from "@/editor/store";
+import { Skeleton } from "@/components/ui/skeleton";
+import { importFiles, loading, recorderTick, result, sources } from "@/editor/store";
 import ImportButton from "../ImportButton.vue";
 import { formatBytes, getRecorder } from "arrow-frame-ts/devtools";
 
@@ -91,7 +92,10 @@ const STATE_LABEL = { lazy: "lazy", failed: "failed", computed: "", source: "" }
     @drop.prevent="onDrop"
   >
     <h2 class="mb-1 px-2 text-xs font-medium text-muted-foreground">Frames in main.ts</h2>
-    <p v-if="steps.length === 0" class="px-2 py-1 text-xs text-muted-foreground">
+    <div v-if="loading" class="flex flex-col gap-1.5 px-2 py-1" aria-busy="true">
+      <Skeleton v-for="i in 4" :key="i" class="h-7 w-full" />
+    </div>
+    <p v-else-if="steps.length === 0" class="px-2 py-1 text-xs text-muted-foreground">
       Export a DataFrame to see its structure.
     </p>
 

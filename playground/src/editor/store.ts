@@ -30,6 +30,8 @@ const errors = ref<Record<string, string>>({});
 /** The current workspace's exported frame and error: what Results, Graph, Data and the editor show. */
 export const result = computed(() => results.value[currentWorkspace.value]);
 export const error = computed(() => errors.value[currentWorkspace.value] ?? "");
+/** True until the current workspace's first run reports: panels show loading states meanwhile. */
+export const loading = computed(() => !(currentWorkspace.value in results.value));
 
 /** Bumped at most once per animation frame when the recorder sees frames or computes. */
 export const recorderTick = ref(0);
@@ -62,7 +64,8 @@ export function usePlayground(): Promise<Playground> {
     });
 
     playground.value = created;
-    await created.run(currentWorkspace.value);
+    // Not awaited: the editor shows while TypeScript compiles the first run.
+    void created.run(currentWorkspace.value);
     return created;
   });
 

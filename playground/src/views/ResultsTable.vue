@@ -13,8 +13,13 @@ import {
 import { useVirtualizer } from "@tanstack/vue-virtual";
 import { computed, ref } from "vue";
 import type { ColumnData, DataFrame } from "arrow-frame-ts";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 
-const props = defineProps<{ frame: DataFrame<Record<string, ColumnData>> | undefined }>();
+const props = defineProps<{
+  frame: DataFrame<Record<string, ColumnData>> | undefined;
+  loading?: boolean;
+}>();
 
 const ROW_HEIGHT = 28;
 
@@ -140,7 +145,14 @@ function bindResize(el: unknown, handler: (event: unknown) => void) {
 
 <template>
   <section class="results" aria-label="Results">
-    <p v-if="!frame" class="empty">Export a DataFrame to see its rows here.</p>
+    <div v-if="loading" class="flex flex-col gap-2 p-4" aria-busy="true">
+      <p class="flex items-center gap-2 text-sm text-muted-foreground">
+        <Spinner /> Running main.ts…
+      </p>
+      <Skeleton class="h-6 w-full" />
+      <Skeleton v-for="i in 8" :key="i" class="h-4 w-full" />
+    </div>
+    <p v-else-if="!frame" class="empty">Export a DataFrame to see its rows here.</p>
     <p v-else-if="view.error" class="empty err">{{ view.error }}</p>
 
     <template v-else>

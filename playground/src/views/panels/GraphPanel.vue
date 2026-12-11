@@ -8,7 +8,8 @@ import "@vue-flow/core/dist/theme-default.css";
 import "@vue-flow/controls/dist/style.css";
 import { ArrowUpDown, Columns3, Database, Filter, Rows3, type LucideIcon } from "@lucide/vue";
 import { computed, ref, watch } from "vue";
-import { recorderTick, result } from "@/editor/store";
+import { Spinner } from "@/components/ui/spinner";
+import { loading, recorderTick, result } from "@/editor/store";
 import { formatBytes, getRecorder } from "arrow-frame-ts/devtools";
 import type { AccessorNode } from "arrow-frame-ts/devtools";
 
@@ -173,7 +174,10 @@ const STATE_CLASS: Record<NodeData["state"], string> = {
 
 <template>
   <div class="h-full bg-neutral-50">
-    <p v-if="!frame" class="p-4 text-sm text-muted-foreground">
+    <p v-if="loading" class="flex items-center gap-2 p-4 text-sm text-muted-foreground">
+      <Spinner /> Building the graph…
+    </p>
+    <p v-else-if="!frame" class="p-4 text-sm text-muted-foreground">
       Export a DataFrame to see its dependency graph.
     </p>
 

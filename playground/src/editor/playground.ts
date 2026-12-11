@@ -89,31 +89,35 @@ function declarePlayground() {
   );
 }
 
-// Type sources the editor type-checks against, as raw text.
+// Type sources the editor type-checks against, as raw text. Eager: bundled into this chunk, not ~180 requests.
 const ARROW_TYPES = import.meta.glob<string>("/node_modules/apache-arrow/**/*.d.ts", {
   query: "?raw",
   import: "default",
+  eager: true,
 });
 const FLATBUFFERS_TYPES = import.meta.glob<string>("/node_modules/flatbuffers/js/*.d.ts", {
   query: "?raw",
   import: "default",
+  eager: true,
 });
 // fromArrow lives in the playground, not the package: user code imports it from "playground/arrow".
 const ARROW_ADAPTER_SOURCES = import.meta.glob<string>("../arrow/*.ts", {
   query: "?raw",
   import: "default",
+  eager: true,
 });
 const LIBRARY_SOURCES = import.meta.glob<string>(
   [
     "../../../packages/arrow-frame-ts/src/index.ts",
     "../../../packages/arrow-frame-ts/src/core/data-frame/**/*.ts",
+    "!**/*.test.ts",
   ],
-  { query: "?raw", import: "default" },
+  { query: "?raw", import: "default", eager: true },
 );
 
-let typesReady: Promise<void> | undefined;
+let typesReady = false;
 
-function setUpTypeScript(): Promise<void> {
+function setUpTypeScript(): void {
   const ts = monaco.typescript;
 
   ts.typescriptDefaults.setCompilerOptions({
@@ -129,27 +133,25 @@ function setUpTypeScript(): Promise<void> {
   const add = (path: string, content: string) =>
     ts.typescriptDefaults.addExtraLib(content, `file:///node_modules/${path}`);
 
-  const load = (files: Record<string, () => Promise<string>>, toPath: (file: string) => string) =>
-    Promise.all(Object.entries(files).map(async ([file, read]) => add(toPath(file), await read())));
+  const load = (files: Record<string, string>, toPath: (file: string) => string) => {
+    for (const [file, content] of Object.entries(files)) add(toPath(file), content);
+  };
 
-  return Promise.all([
-    load(ARROW_TYPES, (f) => f.replace("/node_modules/", "")),
-    load(FLATBUFFERS_TYPES, (f) => f.replace("/node_modules/", "")),
-    load(LIBRARY_SOURCES, (f) =>
-      f.replace("../../../packages/arrow-frame-ts/src/", "arrow-frame-ts/"),
-    ),
-    load(ARROW_ADAPTER_SOURCES, (f) => f.replace("../arrow/", "playground/arrow/")),
-  ]).then(() => {
-    add(
-      "apache-arrow/package.json",
-      JSON.stringify({ name: "apache-arrow", types: "Arrow.dom.d.ts" }),
-    );
-    add(
-      "flatbuffers/package.json",
-      JSON.stringify({ name: "flatbuffers", types: "js/flatbuffers.d.ts" }),
-    );
-    declarePlayground();
-  });
+  load(ARROW_TYPES, (f) => f.replace("/node_modules/", ""));
+  load(FLATBUFFERS_TYPES, (f) => f.replace("/node_modules/", ""));
+  load(LIBRARY_SOURCES, (f) =>
+    f.replace("../../../packages/arrow-frame-ts/src/", "arrow-frame-ts/"),
+  );
+  load(ARROW_ADAPTER_SOURCES, (f) => f.replace("../arrow/", "playground/arrow/"));
+  add(
+    "apache-arrow/package.json",
+    JSON.stringify({ name: "apache-arrow", types: "Arrow.dom.d.ts" }),
+  );
+  add(
+    "flatbuffers/package.json",
+    JSON.stringify({ name: "flatbuffers", types: "js/flatbuffers.d.ts" }),
+  );
+  declarePlayground();
 }
 
 /** The workspace that always exists. Every workspace has one code file, main.ts. */
@@ -198,8 +200,10 @@ function loadFiles(): [string, string][] {
 
 /** The compiler, code models and runner. Editor views attach to it wherever they are docked. */
 export async function createPlayground(events: PlaygroundEvents): Promise<Playground> {
-  typesReady ??= setUpTypeScript();
-  await typesReady;
+  if (!typesReady) {
+    setUpTypeScript();
+    typesReady = true;
+  }
 
   const models = new Map<string, monaco.editor.ITextModel>();
   const listeners: monaco.IDisposable[] = [];
@@ -236,7 +240,7 @@ export async function createPlayground(events: PlaygroundEvents): Promise<Playgr
     events.onError("", file);
     events.onStatus(`Compiling ${file}/main.ts…`);
 
-    const worker = await (await monaco.typescript.getTypeScriptWorker())(uri);
+    const worker = await (await typeScriptWorker())(uri);
     const output = await worker.getEmitOutput(uri.toString());
     const js = output.outputFiles.find((f) => f.name.endsWith(".js"))?.text ?? "";
     const typeErrors = monaco.editor
@@ -367,6 +371,22 @@ export async function createPlayground(events: PlaygroundEvents): Promise<Playgr
       for (const model of models.values()) model.dispose();
     },
   };
+}
+
+/**
+ * Monaco sets up TypeScript when it first meets a TypeScript model, a moment after the model is made.
+ * Asked before that, it rejects with "TypeScript not registered!" instead of waiting, so wait here.
+ */
+async function typeScriptWorker(): ReturnType<typeof monaco.typescript.getTypeScriptWorker> {
+  const deadline = performance.now() + 10_000;
+  for (;;) {
+    try {
+      return await monaco.typescript.getTypeScriptWorker();
+    } catch (error) {
+      if (performance.now() > deadline) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+  }
 }
 
 /** Error message plus its causes, e.g. `column "kpi" failed: boom`. */
