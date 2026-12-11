@@ -5,6 +5,8 @@ import { defineConfig, lazyPlugins } from "vite-plus";
 
 // lint and fmt live in the root vite.config.ts.
 export default defineConfig({
+  // Listen on all interfaces so the port can be reached from outside the dev container.
+  server: { host: true, port: 5173, strictPort: true },
   plugins: lazyPlugins(() => [vue(), tailwindcss()]),
   resolve: {
     alias: {

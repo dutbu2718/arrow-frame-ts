@@ -1,0 +1,26 @@
+{
+  "name": "arrow-frame-ts",
+  // Prebuilt image with Node 26, git and a `node` user: nothing to build, only to pull.
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:26-bookworm",
+  // Linux node_modules in volumes: the host's (e.g. Windows) native binaries must not be shared with the container.
+  "mounts": [
+    "source=arrow-frame-ts-node_modules,target=${containerWorkspaceFolder}/node_modules,type=volume",
+    "source=arrow-frame-ts-playground-node_modules,target=${containerWorkspaceFolder}/playground/node_modules,type=volume",
+    "source=arrow-frame-ts-package-node_modules,target=${containerWorkspaceFolder}/packages/arrow-frame-ts/node_modules,type=volume"
+  ],
+  // `vp` comes from the workspace's own vite-plus, no global install.
+  "remoteEnv": { "PATH": "${containerWorkspaceFolder}/node_modules/.bin:${containerEnv:PATH}" },
+  // pnpm pinned to devEngines.packageManager in package.json.
+  "postCreateCommand": "sudo chown -R node node_modules playground/node_modules packages/arrow-frame-ts/node_modules && npm install -g pnpm@12.29.0 && pnpm install",
+  // Publish 5173 on the host so other devices can reach it (Docker port binding setting decides LAN vs localhost).
+  "appPort": ["5173:5173"],
+  "forwardPorts": [5173],
+  "portsAttributes": {
+    "5173": { "label": "playground", "onAutoForward": "openBrowser" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["oxc.oxc-vscode", "Vue.volar", "VoidZero.vite-plus-extension-pack"]
+    }
+  }
+}

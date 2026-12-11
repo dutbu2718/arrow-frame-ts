@@ -63,4 +63,6 @@ vp run arrow-frame-ts#build       # build the package (dist/)
 vp check                          # format, lint, typecheck
 ```
 
+<kbd>Or open the repo in the dev container (VS Code: "Dev Containers: Reopen in Container"). It pulls a prebuilt Node 26 image and installs pnpm and the dependencies; then run <code>vp run dev</code>.</kbd>
+
 <kbd>Edit the code in the playground, Ctrl+Enter (Cmd+Enter on Mac) runs it. The exported frame shows up in Results and Graph.</kbd>
