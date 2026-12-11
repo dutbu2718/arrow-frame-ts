@@ -10,7 +10,7 @@ import { ArrowUpDown, Columns3, Database, Filter, Rows3, type LucideIcon } from 
 import { computed, ref, watch } from "vue";
 import { recorderTick, result } from "@/editor/store";
 import { formatBytes, getRecorder } from "@/packages/arrow-frame-ts/devtools";
-import type { AccessorNode } from "@/packages/arrow-frame-ts/devtools/recorder";
+import type { AccessorNode } from "@/packages/arrow-frame-ts/devtools";
 
 defineProps<{ params?: unknown }>();
 

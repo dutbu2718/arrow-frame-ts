@@ -1,47 +1,6 @@
 import type { AccessorKind, DebugHook, FrameStep } from "../core/data-frame/debug";
-
-export type NodeState = "declared" | "computed" | "failed";
-
-export interface AccessorNode {
-  readonly id: number;
-  readonly kind: AccessorKind;
-  readonly name: string;
-  state: NodeState;
-  runs: number;
-  hits: number;
-  ms: number;
-  /** Bytes of the computed value; undefined when unknown. */
-  bytes?: number;
-  error?: string;
-  /** Accessor id that triggered the first compute; 0 = the app. */
-  pulledBy?: number;
-  /** Accessor ids this one read while computing. */
-  readonly deps: Set<number>;
-  /** Weak, so dev tools never keep column data alive. */
-  value?: WeakRef<object>;
-  /** Computed while frames were still being chained, i.e. not lazy. */
-  eager?: boolean;
-}
-
-export interface FrameRecord {
-  readonly id: number;
-  readonly op: string;
-  readonly parentId?: number;
-  readonly rowCount: number;
-  readonly ref: WeakRef<object>;
-  /** Column name -> accessor id. */
-  readonly cols: Record<string, number>;
-  readonly rows?: number;
-  readonly keep?: number;
-  readonly indices?: number;
-}
-
-interface FrameLike {
-  cols: Record<string, Function>;
-  rowCount: number;
-  rows: Function;
-  state: { keep: Function; indices: Function };
-}
+import type { AccessorNode, FrameLike, FrameRecord } from "./types";
+import { sizeOf } from "./utils";
 
 const WATCHED = Symbol.for("arrow-frame-ts.devtools.watched");
 const REBUILD_WINDOW_MS = 5_000;
@@ -243,14 +202,4 @@ export class Recorder implements DebugHook {
   private emit(): void {
     this.listeners.forEach((listener) => listener());
   }
-}
-
-/** Bytes held by a computed value, or undefined when it cannot be measured. */
-export function sizeOf(value: unknown): number | undefined {
-  if (value === undefined || value === null) return 0;
-  if (ArrayBuffer.isView(value)) return value.byteLength;
-  if (typeof value !== "object") return undefined;
-  if ("data" in value) return sizeOf(value.data); // ColumnData
-  if ("byteLength" in value && typeof value.byteLength === "number") return value.byteLength; // Arrow Vector
-  return undefined;
 }
