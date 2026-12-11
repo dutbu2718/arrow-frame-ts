@@ -93,3 +93,7 @@ Open http://localhost:5173 in your browser.
 
 ![Playground: add a column to select(), run, and see it computed in the Graph](playground/src/assets/docs/playground.gif)
 
+
+### License
+
+[MIT](LICENSE)
