@@ -4,13 +4,12 @@ import { useClipboard } from "@vueuse/core";
 import { computed, ref } from "vue";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { importFiles, loading, recorderTick, result, sources } from "@/editor/store";
+import type { Frame } from "@/editor/playground";
+import { importFiles, loading, recorderTick, resultChain, sources } from "@/editor/store";
 import ImportButton from "../ImportButton.vue";
 import { formatBytes, getRecorder } from "arrow-frame-ts/devtools";
 
 defineProps<{ params?: unknown }>();
-
-type Frame = NonNullable<typeof result.value>;
 
 interface ColumnInfo {
   name: string;
@@ -59,9 +58,7 @@ function visibleRows(frame: Frame): number | undefined {
 const steps = computed(() => {
   void recorderTick.value; // re-read state as columns compute
 
-  const chain: Frame[] = [];
-  for (let f: Frame | undefined = result.value; f; f = f.step.parent as Frame | undefined)
-    chain.unshift(f);
+  const chain = resultChain.value;
 
   return chain.map((frame, i) => {
     const previous = chain[i - 1];

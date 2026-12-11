@@ -1,8 +1,6 @@
 import { computed, ref, shallowRef } from "vue";
 import { getRecorder } from "arrow-frame-ts/devtools";
-import type { Playground, PlaygroundEvents, Source } from "./playground";
-
-type Frame = Parameters<PlaygroundEvents["onResult"]>[0];
+import type { Frame, Playground, Source } from "./playground";
 
 const MAIN = "main";
 const CURRENT_KEY = "arrow-frame-ts.workspace.v1";
@@ -24,11 +22,17 @@ export const workspaces = ref<string[]>([MAIN]);
 export const currentWorkspace = ref(savedWorkspace());
 
 // shallowRef: keep the raw frames; a Vue proxy would break the recorder's identity lookups.
-const results = shallowRef<Record<string, Frame>>({});
+const results = shallowRef<Record<string, Frame | undefined>>({});
 const errors = ref<Record<string, string>>({});
 
 /** The current workspace's exported frame and error: what Results, Graph, Data and the editor show. */
 export const result = computed(() => results.value[currentWorkspace.value]);
+/** The exported frame and the frames that built it, first step first. */
+export const resultChain = computed(() => {
+  const chain: Frame[] = [];
+  for (let f = result.value; f; f = f.step.parent) chain.unshift(f);
+  return chain;
+});
 export const error = computed(() => errors.value[currentWorkspace.value] ?? "");
 /** True until the current workspace's first run reports: panels show loading states meanwhile. */
 export const loading = computed(() => !(currentWorkspace.value in results.value));

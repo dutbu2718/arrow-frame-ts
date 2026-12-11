@@ -9,7 +9,7 @@ import "@vue-flow/controls/dist/style.css";
 import { ArrowUpDown, Columns3, Database, Filter, Rows3, type LucideIcon } from "@lucide/vue";
 import { computed, ref, watch } from "vue";
 import { Spinner } from "@/components/ui/spinner";
-import { loading, recorderTick, result } from "@/editor/store";
+import { loading, recorderTick, result, resultChain as chain } from "@/editor/store";
 import { formatBytes, getRecorder } from "arrow-frame-ts/devtools";
 import type { AccessorNode } from "arrow-frame-ts/devtools";
 
@@ -17,8 +17,6 @@ defineProps<{ params?: unknown }>();
 
 const W = 190;
 const H = 66;
-
-type Frame = NonNullable<typeof result.value>;
 
 /** Plain display data: Vue Flow makes node data reactive, which recorder objects (WeakRef, Set) must not be. */
 interface NodeData {
@@ -36,13 +34,6 @@ const { fitView } = useVueFlow("dependency-graph");
 const selected = ref<number>();
 const stepIndex = ref<number>();
 
-// The exported frame and the steps that built it, first step first.
-const chain = computed(() => {
-  const list: Frame[] = [];
-  for (let f: Frame | undefined = result.value; f; f = f.step.parent as Frame | undefined)
-    list.unshift(f);
-  return list;
-});
 const frame = computed(() => chain.value[stepIndex.value ?? chain.value.length - 1]);
 
 watch(result, () => {

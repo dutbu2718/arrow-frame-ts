@@ -12,12 +12,12 @@ import {
 } from "@tanstack/vue-table";
 import { useVirtualizer } from "@tanstack/vue-virtual";
 import { computed, ref } from "vue";
-import type { ColumnData, DataFrame } from "arrow-frame-ts";
+import type { Frame } from "@/editor/playground";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 
 const props = defineProps<{
-  frame: DataFrame<Record<string, ColumnData>> | undefined;
+  frame: Frame | undefined;
   loading?: boolean;
 }>();
 

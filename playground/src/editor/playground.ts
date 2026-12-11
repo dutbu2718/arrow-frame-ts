@@ -157,15 +157,15 @@ function setUpTypeScript(): void {
 /** The workspace that always exists. Every workspace has one code file, main.ts. */
 export const MAIN_FILE = "main";
 
+/** Any frame user code exports; its column types are only known at run time. */
+export type Frame = arrowFrame.DataFrame<arrowFrame.Schema>;
+
 export interface PlaygroundEvents {
   onStatus(text: string): void;
   /** The error of the last run and the file it came from ("" when it ran cleanly). */
   onError(text: string, file: string): void;
   /** The DataFrame a file exported, after each run of it. */
-  onResult(
-    frame: arrowFrame.DataFrame<Record<string, arrowFrame.ColumnData>> | undefined,
-    file: string,
-  ): void;
+  onResult(frame: Frame | undefined, file: string): void;
   /** The list of files changed (created or deleted). */
   onFiles(files: string[]): void;
 }
