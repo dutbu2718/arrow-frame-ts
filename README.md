@@ -6,7 +6,7 @@
 ![Apache Arrow](https://img.shields.io/badge/Apache_Arrow-columnar-555)
 [![license: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**Jump to:** [Problem space](#problem-space) · [What's here](#whats-here) · [Run it](#run-it) · [Dev container setup](#setup-with-the-dev-container) · [Playground](#playground) · [Contributors](#contributors) · [License](#license)
+**Jump to:** [Problem space](#problem-space) · [What's here](#whats-here) · [Operations](#supported-operations) · [Run it](#run-it) · [Dev container setup](#setup-with-the-dev-container) · [Playground](#playground) · [Contributors](#contributors) · [License](#license)
 
 ### Problem space
 
@@ -57,6 +57,42 @@ const df = DataFrame.from(fromArrow(table))
 | `playground`              | Vite app to poke at it: Monaco editor, Apache Arrow sample data and `fromArrow`, CSV/Excel import, results table, graph view. Uses the package source directly                                                |
 
 <kbd>A <a href="https://viteplus.dev/guide/monorepo">Vite+ monorepo</a> (pnpm workspaces). Lint and format config is shared in the root <code>vite.config.ts</code>.</kbd>
+
+### Supported operations
+
+If you know JavaScript's array methods, you already know these. Same data, both ways:
+
+```ts
+const rows = [
+  { site: "Old Mill", kwh: 120, area: 400 },
+  { site: "Kingsway Tower", kwh: 300, area: 1500 },
+];
+
+const df = DataFrame.from({
+  site: { data: ["Old Mill", "Kingsway Tower"] },
+  kwh: { data: [120, 300] },
+  area: { data: [400, 1500] },
+});
+```
+
+| What it does    | Array                   | DataFrame                      |
+| --------------- | ----------------------- | ------------------------------ |
+| Add a column    | `rows.map()`            | `df.derive()`                  |
+| Keep rows       | `rows.filter()`         | `df.filter()`                  |
+| Order rows      | `rows.toSorted()`       | `df.sort()`                    |
+| Keep columns    | `rows.map()`            | `df.select()`                  |
+| Read the result | `for (const r of rows)` | `for (const row of df.rows())` |
+
+#### How it differs from arrays
+
+|                 | Array              | DataFrame                                              |
+| --------------- | ------------------ | ------------------------------------------------------ |
+| Storage         | One object per row | One array per column                                   |
+| Work runs       | Immediately        | When the result is read; unread columns never run      |
+| Callbacks       | Get a row          | Get the columns once, return a function of row numbers |
+| Several filters | –                  | A row must pass all of them                            |
+| Several sorts   | –                  | The last decides; earlier ones break ties              |
+| Types           | –                  | Column names are checked and autocompleted             |
 
 ### Run it
 
