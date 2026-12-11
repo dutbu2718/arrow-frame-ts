@@ -63,6 +63,33 @@ vp run arrow-frame-ts#build       # build the package (dist/)
 vp check                          # format, lint, typecheck
 ```
 
-<kbd>Or open the repo in the dev container (VS Code: "Dev Containers: Reopen in Container"). It pulls a prebuilt Node 26 image and installs pnpm and the dependencies; then run <code>vp run dev</code>.</kbd>
+<kbd>Or use the dev container (below): no Node or pnpm to install on your machine.</kbd>
+
+### Setup with the dev container
+
+VS Code runs the project inside a Docker container that already has Node and pnpm.
+
+**1. Install once**
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (on Windows, keep the default WSL 2 backend), and start it.
+- [VS Code](https://code.visualstudio.com/).
+- The VS Code extension [Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers).
+
+**2. Open the repo in the container**
+
+1. Open the repo folder in VS Code.
+2. Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> (<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> on Mac) and run **Dev Containers: Rebuild and Reopen in Container**.
+3. Open a terminal (<kbd>Ctrl</kbd>+<kbd>`</kbd>). The first build takes a few minutes.
+
+**3. Start the playground**
+
+```sh
+vp run dev
+```
+
+Open http://localhost:5173 in your browser.
 
 <kbd>Edit the code in the playground, Ctrl+Enter (Cmd+Enter on Mac) runs it. The exported frame shows up in Results and Graph.</kbd>
+
+![Playground: add a column to select(), run, and see it computed in the Graph](playground/src/assets/docs/playground.gif)
+
