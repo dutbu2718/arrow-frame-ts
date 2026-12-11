@@ -6,7 +6,7 @@
 
 ### Problem space
 
-![Description](web/src/assets/docs/problem-space.svg)
+![Description](playground/src/assets/docs/problem-space.svg)
 
 <kbd>
 Fetching columnar data from a backend and using it in the browser for data analysis is just the tip of the iceberg (<a href="https://iceberg.apache.org/">pun intended</a>).
@@ -20,10 +20,12 @@ Things get more interesting when the frontend needs to create new columns from e
 
 ### What's here
 
-<kbd>A lazy <code>DataFrame</code> over Apache Arrow columns, plus a browser playground to poke at it.</kbd>
+<kbd>A lazy, dependency-free <code>DataFrame</code> over columnar data, plus a browser playground that feeds it Apache Arrow tables.</kbd>
 
 ```ts
-import { DataFrame, fromArrow } from "arrow-frame-ts";
+// As written in the playground: `fromArrow` turns an Arrow Table into frame columns.
+import { DataFrame } from "arrow-frame-ts";
+import { fromArrow } from "playground/arrow";
 import { vectorFromArray } from "apache-arrow";
 
 const df = DataFrame.from(fromArrow(table))
@@ -47,17 +49,18 @@ const df = DataFrame.from(fromArrow(table))
 
 | Path | What |
 | --- | --- |
-| `web/src/packages/arrow-frame-ts/core` | `DataFrame` (`derive`, `select`, `filter`, `sort`) and the reactivity bits (`createMemo`, reactive promise) |
-| `web/src/packages/arrow-frame-ts/arrow` | `fromArrow`: Arrow `Table` → frame columns |
-| `web/src/packages/arrow-frame-ts/devtools` | Recorder that tracks frames and their computation graph (feeds the Graph and Data panels) |
-| `web/src/editor`, `web/src/views` | The playground: Monaco editor, sample data, CSV/Excel import, results table, graph view |
+| `packages/arrow-frame-ts` | The npm package, no dependencies. `arrow-frame-ts`: `DataFrame` (`derive`, `select`, `filter`, `sort`) over any `{ data }` columns. `arrow-frame-ts/devtools`: recorder of frames and their computation graph |
+| `playground` | Vite app to poke at it: Monaco editor, Apache Arrow sample data and `fromArrow`, CSV/Excel import, results table, graph view. Uses the package source directly |
+
+<kbd>A <a href="https://viteplus.dev/guide/monorepo">Vite+ monorepo</a> (pnpm workspaces). Lint and format config is shared in the root <code>vite.config.ts</code>.</kbd>
 
 ### Run it
 
 ```sh
-cd web
-npm install
-npm run dev
+vp install
+vp run dev                        # playground
+vp run arrow-frame-ts#build       # build the package (dist/)
+vp check                          # format, lint, typecheck
 ```
 
 <kbd>Edit the code in the playground, Ctrl+Enter (Cmd+Enter on Mac) runs it. The exported frame shows up in Results and Graph.</kbd>
