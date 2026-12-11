@@ -1,13 +1,27 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from "vue";
-import { attachView, error } from "@/editor/store";
+import { onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { attachView, currentWorkspace, error } from "@/editor/store";
 
 defineProps<{ params?: unknown }>();
 
 const el = ref<HTMLElement>();
 let detach = () => {};
 
-onMounted(() => (detach = attachView(() => el.value, (playground, target) => playground.mountEditor(target))));
+// One editor, showing the current workspace's main.ts; switching workspace swaps its file.
+onMounted(
+  () =>
+    (detach = attachView(
+      () => el.value,
+      (playground, target) => {
+        const editor = playground.mountEditor(target, currentWorkspace.value);
+        const stop = watch(currentWorkspace, (name) => editor.show(name));
+        return () => {
+          stop();
+          editor.dispose();
+        };
+      },
+    )),
+);
 onBeforeUnmount(() => detach());
 </script>
 

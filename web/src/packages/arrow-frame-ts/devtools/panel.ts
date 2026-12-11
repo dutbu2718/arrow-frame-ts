@@ -1,3 +1,4 @@
+import { createElement, Network, X, type IconNode } from "lucide";
 import type { AccessorNode, FrameRecord, Recorder } from "./recorder";
 
 const W = 176;
@@ -6,14 +7,17 @@ const GAP_X = 64;
 const GAP_Y = 12;
 const PAD = 28;
 
+/** A Lucide icon as markup, for the shadow-DOM templates below. */
+const icon = (node: IconNode) => createElement(node, { width: 16, height: 16, "aria-hidden": "true" }).outerHTML;
+
 const CSS = `
 :host{all:initial}
 *{box-sizing:border-box;min-width:0}
+.toggle,.close{display:inline-flex;align-items:center;gap:6px}
 .toggle{position:fixed;right:16px;bottom:16px;z-index:2147483646;font:600 13px/1 system-ui,sans-serif;padding:12px 16px;border-radius:999px;border:1px solid var(--af-border-strong,#3f3f46);background:var(--af-bg,#18181b);color:var(--af-fg,#e4e4e7);cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 .toggle:focus-visible,button:focus-visible,.node:focus-visible,.frame:focus-visible{outline:2px solid var(--af-accent,#42d392);outline-offset:2px}
 .panel{position:fixed;left:0;right:0;bottom:0;height:min(55vh,560px);z-index:2147483647;display:flex;flex-direction:column;background:var(--af-bg,#18181b);color:var(--af-fg,#e4e4e7);font:13px/1.45 system-ui,sans-serif;border-top:1px solid var(--af-border-strong,#3f3f46)}
 .panel[hidden]{display:none}
-.panel.inline{position:static;height:100%;z-index:auto;border:0;overflow:hidden}
 .panel{container-type:inline-size}
 header{display:flex;align-items:center;gap:16px;padding:8px 12px;border-bottom:1px solid var(--af-border,#27272a)}
 header b{font-size:14px}
@@ -70,37 +74,26 @@ const formatMs = (ms: number) => (ms < 1 ? "<1 ms" : `${ms.toFixed(1)} ms`);
 
 const label = (n: AccessorNode) => (n.kind === "column" || n.kind === "source" ? n.name : n.kind);
 
-export interface PanelOptions {
-  /** Render inside this element instead of as a floating panel. */
-  container?: HTMLElement;
-  /** Show only this frame and its ancestors, selecting it whenever it changes. */
-  focus?: () => object | undefined;
-}
-
 export interface Panel {
   unmount(): void;
-  /** Re-render now, e.g. after `focus` changed. */
-  refresh(): void;
 }
 
-export function mountPanel(recorder: Recorder, options: PanelOptions = {}): Panel {
-  const inline = options.container !== undefined;
+export function mountPanel(recorder: Recorder): Panel {
   const host = document.createElement("div");
   host.className = "arrow-frame-devtools";
-  if (inline) host.style.cssText = "display:block;height:100%";
   const root = host.attachShadow({ mode: "open" });
 
   root.innerHTML = `<style>${CSS}</style>
-    <button class="toggle" type="button" aria-expanded="false"${inline ? " hidden" : ""}>DataFrames</button>
-    <section class="panel${inline ? " inline" : ""}"${inline ? "" : " hidden"} aria-label="DataFrame devtools">
-      <header><b>DataFrame devtools</b><span class="sum"></span>${inline ? "" : '<button type="button" class="close">Close</button>'}</header>
+    <button class="toggle" type="button" aria-expanded="false">${icon(Network)}DataFrames</button>
+    <section class="panel" hidden aria-label="DataFrame devtools">
+      <header><b>DataFrame devtools</b><span class="sum"></span><button type="button" class="close" aria-label="Close" title="Close">${icon(X)}</button></header>
       <div class="body">
         <nav class="frames" aria-label="Frames"></nav>
         <div class="graph"></div>
         <aside class="details" aria-live="polite"></aside>
       </div>
     </section>`;
-  (options.container ?? document.body).append(host);
+  document.body.append(host);
 
   const $ = <E extends Element>(sel: string) => root.querySelector(sel) as E;
   const toggle = $<HTMLButtonElement>(".toggle");
@@ -112,7 +105,6 @@ export function mountPanel(recorder: Recorder, options: PanelOptions = {}): Pane
 
   let selectedFrame: number | undefined;
   let selectedNode: number | undefined;
-  let lastFocus: number | undefined;
   let queued = false;
 
   const setOpen = (open: boolean) => {
@@ -132,21 +124,7 @@ export function mountPanel(recorder: Recorder, options: PanelOptions = {}): Pane
   };
 
   function render() {
-    let frames = recorder.liveFrames();
-
-    if (options.focus) {
-      const target = options.focus();
-      const focusId = target ? recorder.idOf(target) : undefined;
-      if (focusId !== lastFocus) {
-        lastFocus = focusId;
-        selectedFrame = focusId;
-        selectedNode = undefined;
-      }
-
-      const lineage = new Set<number>();
-      for (let id = focusId; id !== undefined; id = recorder.frames.get(id)?.parentId) lineage.add(id);
-      frames = frames.filter((f) => lineage.has(f.id));
-    }
+    const frames = recorder.liveFrames();
 
     if (!frames.some((f) => f.id === selectedFrame)) selectedFrame = frames[0]?.id;
     const frame = frames.find((f) => f.id === selectedFrame);
@@ -353,7 +331,7 @@ export function mountPanel(recorder: Recorder, options: PanelOptions = {}): Pane
   }
 
   toggle.addEventListener("click", () => setOpen(true));
-  root.querySelector(".close")?.addEventListener("click", () => setOpen(false));
+  $(".close").addEventListener("click", () => setOpen(false));
 
   frameList.addEventListener("click", (e) => {
     const button = (e.target as Element).closest<HTMLElement>("[data-frame]");
@@ -380,13 +358,11 @@ export function mountPanel(recorder: Recorder, options: PanelOptions = {}): Pane
   });
 
   const unsubscribe = recorder.subscribe(schedule);
-  if (inline) render();
 
   return {
     unmount() {
       unsubscribe();
       host.remove();
     },
-    refresh: render,
   };
 }

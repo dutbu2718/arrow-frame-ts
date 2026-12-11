@@ -1,10 +1,11 @@
 import { DataFrame } from "../core/data-frame";
 import { setDebugHook } from "../core/data-frame/debug";
-import { mountPanel, type Panel } from "./panel";
+import { mountPanel } from "./panel";
 import { Recorder } from "./recorder";
 
 export { Recorder } from "./recorder";
 export type { Panel } from "./panel";
+export { formatBytes } from "./panel";
 
 let recorder: Recorder | undefined;
 
@@ -28,9 +29,4 @@ export function getRecorder(): Recorder {
 export function mountDataFrameDevtools(): () => void {
   const panel = mountPanel(getRecorder());
   return () => panel.unmount();
-}
-
-/** The same graph and details, rendered inside `container`, following the frame `focus` returns. */
-export function mountDataFrameGraph(container: HTMLElement, focus: () => object | undefined): Panel {
-  return mountPanel(getRecorder(), { container, focus });
 }
