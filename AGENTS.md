@@ -30,8 +30,10 @@ Before finishing a change, run `vp check` and `vp test run`.
 - Import from `vite-plus` (e.g. `vite-plus/test`), not `vite` or `vitest`: the lint rule `vite-plus/prefer-vite-plus-imports` enforces it.
 - Dependencies are pinned exactly (`save-exact`). Shared versions live in the `catalog:` of `pnpm-workspace.yaml`.
 - Formatting and linting are oxc (oxfmt/oxlint), configured once in the root `vite.config.ts`.
-- Comments explain *why*, in short plain sentences, as in the existing code.
+- Comments explain _why_, in short plain sentences, as in the existing code.
+- Multi-line JSDoc blocks on types and classes start with `@description`; keep these tags.
 - Derived columns must stay lazy: an operation must not read a column unless the result needs it.
+- Public types are tested in `packages/arrow-frame-ts/src/core/data-frame/types.test.ts` (`expectTypeOf`, `@ts-expect-error`). A public type change needs a test there.
 - The playground stores code and layout in `localStorage`. When the default layout changes, bump `LAYOUT_KEY` in `playground/src/views/EditorView.vue`.
 
 ## Dev container
