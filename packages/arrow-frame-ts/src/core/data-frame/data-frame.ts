@@ -1,4 +1,4 @@
-import type { Accessor, ColumnData, Columns } from "./types";
+import type { Accessor, Columns, Schema, SourceSchema } from "./types";
 import { debug, type FrameStep } from "./debug";
 import { identity, lazy } from "./utils";
 
@@ -16,10 +16,9 @@ const ALL_ROWS: RowState = { keep: () => undefined, indices: () => undefined };
 
 /**
  * @description
- * Core only: columns and row state. Operations (derive, select, filter, sort)
- * live in `./ops/*` and register themselves on the prototype.
+ * Core only: columns and row state. Each operation in `operations/` adds itself to the prototype.
  */
-export class DataFrame<T extends Record<string, ColumnData>> {
+export class DataFrame<T extends Schema> {
   readonly rows: Accessor<Uint32Array>;
 
   /** @internal Used by ops; build frames with `DataFrame.from`. */
@@ -43,14 +42,15 @@ export class DataFrame<T extends Record<string, ColumnData>> {
     debug.hook?.frame(this, step);
   }
 
-  static from<T extends Record<string, ColumnData>>(data: T): DataFrame<T> {
+  static from<T extends SourceSchema>(data: T): DataFrame<T> {
     const cols = Object.fromEntries(
       Object.entries(data).map(([id, column]) => [id, lazy(() => column, "source", id)]),
     ) as unknown as Columns<T>;
 
     // shortcut: row count comes from the first column's `data.length`; pass it explicitly if data can lack one.
-    const first = Object.values(data)[0]?.data as { length?: unknown } | undefined;
-    const rowCount = first === undefined ? 0 : first.length;
+    // Still checked at runtime, for plain JavaScript callers.
+    const first = Object.values(data)[0];
+    const rowCount: unknown = first === undefined ? 0 : first.data.length;
 
     if (typeof rowCount !== "number") {
       throw new Error("Cannot read row count: column data has no numeric `length`");

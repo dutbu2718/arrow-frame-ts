@@ -1,14 +1,14 @@
 import { DataFrame } from "../../data-frame";
-import type { ColumnData, Columns } from "../../types";
+import type { Columns, RowComparator, Schema } from "../../types";
 import { identity, lazy } from "../../utils";
 
 declare module "../../data-frame.js" {
-  interface DataFrame<T extends Record<string, ColumnData>> {
+  interface DataFrame<T extends Schema> {
     /**
      * Stable sort over base row indices. The last sort is the primary key;
      * earlier sorts break ties.
      */
-    sort(fn: (cols: Columns<T>) => (a: number, b: number) => number): DataFrame<T>;
+    sort(fn: (cols: Columns<T>) => RowComparator): DataFrame<T>;
   }
 }
 

@@ -1,10 +1,18 @@
 import { DataFrame } from "../../data-frame";
-import type { ColumnData, Columns, Simplify } from "../../types";
+import type { ColumnData, Columns, Schema, Simplify } from "../../types";
 import { lazy } from "../../utils";
 
 declare module "../../data-frame.js" {
-  interface DataFrame<T extends Record<string, ColumnData>> {
-    /** Adds a column, computed once on first access. It sees every base row. */
+  interface DataFrame<T extends Schema> {
+    /**
+     * Adds a column, computed once on first access. It sees every base row.
+     *
+     * @example
+     * ```ts
+     * // Array: rows.map((r) => ({ ...r, kwh_per_m2: r.kwh / r.area }))
+     * df.derive("kwh_per_m2", (c) => ({ data: c.kwh().data.map((k, i) => k / c.area().data[i]) }));
+     * ```
+     */
     derive<K extends string, R extends ColumnData>(
       id: K extends keyof T ? never : K, // `never` = compile error when the id already exists
       fn: (cols: Columns<T>) => R,

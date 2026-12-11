@@ -1,5 +1,7 @@
+import type { DataFrame } from "../core/data-frame/data-frame";
 import type { AccessorKind, DebugHook, FrameStep } from "../core/data-frame/debug";
-import type { AccessorNode, FrameLike, FrameRecord } from "./types";
+import type { AnyAccessor, Schema } from "../core/data-frame/types";
+import type { AccessorNode, FrameRecord } from "./types";
 import { sizeOf } from "./utils";
 
 const WATCHED = Symbol.for("arrow-frame-ts.devtools.watched");
@@ -30,7 +32,7 @@ export class Recorder implements DebugHook {
     return () => this.listeners.delete(listener);
   }
 
-  accessor(accessor: Function, kind: AccessorKind, name: string): void {
+  accessor(accessor: AnyAccessor, kind: AccessorKind, name: string): void {
     const id = this.nextId++;
     this.ids.set(accessor, id);
     this.nodes.set(id, {
@@ -46,12 +48,11 @@ export class Recorder implements DebugHook {
     this.gone.register(accessor, { node: id });
   }
 
-  frame(frame: object, step: FrameStep): void {
-    const f = frame as unknown as FrameLike;
+  frame(frame: DataFrame<Schema>, step: FrameStep): void {
     const id = this.nextId++;
     const cols: Record<string, number> = {};
 
-    for (const [name, accessor] of Object.entries(f.cols)) {
+    for (const [name, accessor] of Object.entries(frame.cols)) {
       const nodeId = this.ids.get(accessor);
       if (nodeId !== undefined) cols[name] = nodeId;
     }
@@ -61,19 +62,19 @@ export class Recorder implements DebugHook {
       id,
       op: step.op,
       parentId: step.parent ? this.ids.get(step.parent) : undefined,
-      rowCount: f.rowCount,
+      rowCount: frame.rowCount,
       ref: new WeakRef(frame),
       cols,
-      rows: this.ids.get(f.rows),
-      keep: this.ids.get(f.state.keep),
-      indices: this.ids.get(f.state.indices),
+      rows: this.ids.get(frame.rows),
+      keep: this.ids.get(frame.state.keep),
+      indices: this.ids.get(frame.state.indices),
     });
     this.gone.register(frame, { frame: id });
 
     this.emit();
   }
 
-  start(accessor: Function): void {
+  start(accessor: AnyAccessor): void {
     const node = this.node(accessor);
     if (!node) return;
 
@@ -85,7 +86,7 @@ export class Recorder implements DebugHook {
     this.stack.push({ id: node.id, t0: performance.now() });
   }
 
-  end(accessor: Function, value: unknown): void {
+  end(accessor: AnyAccessor, value: unknown): void {
     const node = this.node(accessor);
     const frame = this.stack.pop();
     if (!node || !frame) return;
@@ -100,7 +101,7 @@ export class Recorder implements DebugHook {
     this.emit();
   }
 
-  fail(accessor: Function, error: unknown): void {
+  fail(accessor: AnyAccessor, error: unknown): void {
     const node = this.node(accessor);
     const frame = this.stack.pop();
     if (!node || !frame) return;
@@ -112,7 +113,7 @@ export class Recorder implements DebugHook {
     this.emit();
   }
 
-  hit(accessor: Function): void {
+  hit(accessor: AnyAccessor): void {
     const node = this.node(accessor);
     if (!node) return;
 
@@ -178,7 +179,7 @@ export class Recorder implements DebugHook {
     return [...seen].map((id) => this.nodes.get(id)).filter((n) => n !== undefined);
   }
 
-  private node(accessor: Function): AccessorNode | undefined {
+  private node(accessor: AnyAccessor): AccessorNode | undefined {
     const id = this.ids.get(accessor);
     return id === undefined ? undefined : this.nodes.get(id);
   }

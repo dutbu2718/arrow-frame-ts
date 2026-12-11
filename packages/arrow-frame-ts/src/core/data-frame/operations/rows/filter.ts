@@ -1,11 +1,11 @@
 import { DataFrame } from "../../data-frame";
-import type { ColumnData, Columns } from "../../types";
+import type { Columns, RowPredicate, Schema } from "../../types";
 import { lazy } from "../../utils";
 
 declare module "../../data-frame.js" {
-  interface DataFrame<T extends Record<string, ColumnData>> {
+  interface DataFrame<T extends Schema> {
     /** Keeps rows where the predicate is true. Chained filters AND together. */
-    filter(fn: (cols: Columns<T>) => (row: number) => boolean): DataFrame<T>;
+    filter(fn: (cols: Columns<T>) => RowPredicate): DataFrame<T>;
   }
 }
 

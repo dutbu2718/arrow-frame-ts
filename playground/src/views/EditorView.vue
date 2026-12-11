@@ -89,7 +89,6 @@ const shown = reactive<Record<PanelId, boolean>>({
 });
 const active = ref<string>();
 
-// Copy a data source name to paste into the code.
 const { copy, copied, text: copiedText } = useClipboard({ legacy: true });
 
 // Where a panel goes when added, next to the panel it sits by.

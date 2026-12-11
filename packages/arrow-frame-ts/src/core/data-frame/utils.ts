@@ -1,7 +1,11 @@
-import { debug, type AccessorKind } from "./debug";
+import { debug, type AccessorKind, type AccessorNames } from "./debug";
 import type { Accessor } from "./types";
 
-export function lazy<T>(fn: () => T, kind: AccessorKind, name: string): Accessor<T> {
+export function lazy<T, K extends AccessorKind>(
+  fn: () => T,
+  kind: K,
+  name: AccessorNames[K],
+): Accessor<T> {
   let done = false;
   let value: T;
 

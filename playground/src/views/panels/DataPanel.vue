@@ -22,7 +22,6 @@ interface ColumnInfo {
 
 const recorder = getRecorder();
 
-// Copy a source name or its import line to paste into the code.
 const { copy, copied, text: copiedText } = useClipboard({ legacy: true });
 const importLine = (s: { name: string; module: string }) =>
   `import { ${s.name} } from "${s.module}";`;

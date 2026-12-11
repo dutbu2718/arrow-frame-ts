@@ -1,4 +1,5 @@
 import type { AccessorKind } from "../core/data-frame/debug";
+import type { StepLabel } from "../core/data-frame/types";
 
 export type NodeState = "declared" | "computed" | "failed";
 
@@ -25,7 +26,7 @@ export interface AccessorNode {
 
 export interface FrameRecord {
   readonly id: number;
-  readonly op: string;
+  readonly op: StepLabel;
   readonly parentId?: number;
   readonly rowCount: number;
   readonly ref: WeakRef<object>;
@@ -34,11 +35,4 @@ export interface FrameRecord {
   readonly rows?: number;
   readonly keep?: number;
   readonly indices?: number;
-}
-
-export interface FrameLike {
-  cols: Record<string, Function>;
-  rowCount: number;
-  rows: Function;
-  state: { keep: Function; indices: Function };
 }
