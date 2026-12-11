@@ -1,54 +1,69 @@
-import { createSnapshot, type SignalAdapter } from "../reactivity";
-import type { ColumnData, ColumnMap, Columns, DeriveFn, Simplify } from "./types";
-import { createDerive } from "./utils";
+import type { Accessor, ColumnData, Columns } from "./types";
+import { debug, type FrameStep } from "./debug";
+import { identity, lazy } from "./utils";
 
-export class DataFrame<T extends ColumnMap> {
-  private constructor(
-    private readonly runtime: SignalAdapter,
-    private readonly columns: Columns<T>,
-  ) {}
+/**
+ * @description
+ * Row selection in base row space. `undefined` means "all rows" / "original order".
+ * Columns are never materialized: derive always sees every base row.
+ */
+export interface RowState {
+  readonly keep: Accessor<Uint8Array | undefined>;
+  readonly indices: Accessor<Uint32Array | undefined>;
+}
 
-  static from<T extends ColumnMap>(runtime: SignalAdapter, data: T): DataFrame<T> {
-    const columns = Object.fromEntries(
-      Object.entries(data).map(([id, column]) => {
-        const snapshot = createSnapshot(column, undefined, "resolved");
-        return [id, () => snapshot];
-      }),
+const ALL_ROWS: RowState = { keep: () => undefined, indices: () => undefined };
+
+/**
+ * @description
+ * Core only: columns and row state. Operations (derive, select, filter, sort)
+ * live in `./ops/*` and register themselves on the prototype.
+ */
+export class DataFrame<T extends Record<string, ColumnData>> {
+  readonly rows: Accessor<Uint32Array>;
+
+  /** @internal Used by ops; build frames with `DataFrame.from`. */
+  constructor(
+    readonly cols: Columns<T>,
+    readonly rowCount: number,
+    readonly state: RowState,
+    readonly step: FrameStep,
+  ) {
+    this.rows = lazy(
+      () => {
+        const keep = state.keep();
+        const indices = state.indices() ?? identity(rowCount);
+
+        return keep ? indices.filter((row) => keep[row] === 1) : indices;
+      },
+      "rows",
+      "rows",
+    );
+
+    debug.hook?.frame(this, step);
+  }
+
+  static from<T extends Record<string, ColumnData>>(data: T): DataFrame<T> {
+    const cols = Object.fromEntries(
+      Object.entries(data).map(([id, column]) => [id, lazy(() => column, "source", id)]),
     ) as unknown as Columns<T>;
 
-    return new DataFrame(runtime, columns);
-  }
+    // shortcut: row count comes from the first column's `data.length`; pass it explicitly if data can lack one.
+    const first = Object.values(data)[0]?.data as { length?: unknown } | undefined;
+    const rowCount = first === undefined ? 0 : first.length;
 
-  get cols(): Readonly<Columns<T>> {
-    return this.columns;
-  }
-
-  derive<K extends string, R extends ColumnData>(
-    id: K,
-    fn: DeriveFn<T, R>,
-  ): DataFrame<Simplify<T & Record<K, R>>> {
-    if (id in this.columns) {
-      throw new Error(`Column "${id}" already exists`);
+    if (typeof rowCount !== "number") {
+      throw new Error("Cannot read row count: column data has no numeric `length`");
     }
 
-    const column = createDerive(this.runtime, this.columns, fn);
-
-    const columns = { ...this.columns, [id]: column } as unknown as Columns<T & Record<K, R>>;
-
-    return new DataFrame(this.runtime, columns);
+    return new DataFrame(cols, rowCount, ALL_ROWS, { op: "from" });
   }
 
-  select<K extends keyof T>(...ids: K[]): DataFrame<Simplify<Pick<T, K>>> {
-    const columns = Object.fromEntries(
-      ids.map((id) => {
-        if (!(id in this.columns)) {
-          throw new Error(`Unknown column "${String(id)}"`);
-        }
+  get keep(): Accessor<Uint8Array | undefined> {
+    return this.state.keep;
+  }
 
-        return [id, this.columns[id]];
-      }),
-    ) as unknown as Columns<Pick<T, K>>;
-
-    return new DataFrame(this.runtime, columns);
+  get indices(): Accessor<Uint32Array | undefined> {
+    return this.state.indices;
   }
 }

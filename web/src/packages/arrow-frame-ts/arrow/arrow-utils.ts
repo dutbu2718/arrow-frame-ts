@@ -1,7 +1,11 @@
-import type { Table, Vector } from "apache-arrow";
+import type { Table, TypeMap, Vector } from "apache-arrow";
 import type { ColumnData } from "../core/data-frame/types";
 
-export function fromArrow<T extends Record<string, ColumnData<Vector>>>(table: Table): T {
+export type ArrowColumns<T extends TypeMap> = {
+  [K in keyof T & string]: ColumnData<Vector<T[K]>>;
+};
+
+export function fromArrow<T extends TypeMap>(table: Table<T>): ArrowColumns<T> {
   const columns: Record<string, ColumnData<Vector>> = {};
 
   for (const field of table.schema.fields) {
@@ -14,5 +18,5 @@ export function fromArrow<T extends Record<string, ColumnData<Vector>>>(table: T
     columns[field.name] = { data: vector };
   }
 
-  return columns as T;
+  return columns as ArrowColumns<T>;
 }

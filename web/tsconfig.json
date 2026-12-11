@@ -1,5 +1,6 @@
 {
   "compilerOptions": {
+    "paths": { "@/*": ["./src/*"] },
     "lib": ["ESNext"],
     "target": "ESNext",
     "module": "Preserve",

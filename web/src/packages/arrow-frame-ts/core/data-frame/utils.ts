@@ -1,10 +1,39 @@
-import type { SignalAdapter } from "../reactivity";
-import type { Column, ColumnData, ColumnMap, Columns, DeriveFn } from "./types";
+import { debug, type AccessorKind } from "./debug";
+import type { Accessor } from "./types";
 
-export function createDerive<TColumns extends ColumnMap, TResult extends ColumnData>(
-  adapter: SignalAdapter,
-  columns: Columns<TColumns>,
-  fn: DeriveFn<TColumns, TResult>,
-): Column<TResult> {
-  return adapter.memo<TResult>((previous, onCleanup) => fn(columns, { previous, onCleanup }));
+export function lazy<T>(fn: () => T, kind: AccessorKind, name: string): Accessor<T> {
+  let done = false;
+  let value: T;
+
+  const accessor = (): T => {
+    const hook = debug.hook;
+
+    if (done) {
+      hook?.hit(accessor);
+      return value;
+    }
+
+    hook?.start(accessor);
+
+    try {
+      value = fn();
+    } catch (error) {
+      hook?.fail(accessor, error);
+      const message = error instanceof Error ? error.message : String(error);
+      throw new Error(`${kind} "${name}" failed: ${message}`, { cause: error });
+    }
+
+    done = true;
+    hook?.end(accessor, value);
+
+    return value;
+  };
+
+  debug.hook?.accessor(accessor, kind, name);
+
+  return accessor;
+}
+
+export function identity(rowCount: number): Uint32Array {
+  return Uint32Array.from({ length: rowCount }, (_, i) => i);
 }
