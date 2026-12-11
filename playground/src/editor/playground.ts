@@ -62,12 +62,14 @@ const MODULES: Record<string, () => unknown> = {
 /** Arrow type → its name in apache-arrow's typings, so `fromArrow` infers the right columns. */
 function typeName(type: arrow.DataType): string {
   const { DataType } = arrow;
-  if (DataType.isDictionary(type)) return `A.Dictionary<${typeName(type.dictionary)}, ${typeName(type.indices)}>`;
+  if (DataType.isDictionary(type))
+    return `A.Dictionary<${typeName(type.dictionary)}, ${typeName(type.indices)}>`;
   if (DataType.isInt(type)) return `A.${type.isSigned ? "Int" : "Uint"}${type.bitWidth}`;
   if (DataType.isFloat(type)) return `A.Float${[16, 32, 64][type.precision]}`;
   if (DataType.isUtf8(type)) return "A.Utf8";
   if (DataType.isBool(type)) return "A.Bool";
-  if (DataType.isDate(type)) return type.unit === arrow.DateUnit.DAY ? "A.DateDay" : "A.DateMillisecond";
+  if (DataType.isDate(type))
+    return type.unit === arrow.DateUnit.DAY ? "A.DateDay" : "A.DateMillisecond";
   return "A.DataType";
 }
 
@@ -75,7 +77,9 @@ function typeName(type: arrow.DataType): string {
 function declarePlayground() {
   const declarations = [...PLAYGROUND].map(([name, { table, about }]) => {
     // JSON.stringify: column names come from files and may hold any character.
-    const fields = table.schema.fields.map((f) => `  ${JSON.stringify(f.name)}: ${typeName(f.type)};`);
+    const fields = table.schema.fields.map(
+      (f) => `  ${JSON.stringify(f.name)}: ${typeName(f.type)};`,
+    );
     const doc = `${about} ${table.numRows.toLocaleString()} rows.`.replaceAll("*/", "* /");
     return `/** ${doc} */\nexport declare const ${name}: A.Table<{\n${fields.join("\n")}\n}>;`;
   });
@@ -86,12 +90,24 @@ function declarePlayground() {
 }
 
 // Type sources the editor type-checks against, as raw text.
-const ARROW_TYPES = import.meta.glob<string>("/node_modules/apache-arrow/**/*.d.ts", { query: "?raw", import: "default" });
-const FLATBUFFERS_TYPES = import.meta.glob<string>("/node_modules/flatbuffers/js/*.d.ts", { query: "?raw", import: "default" });
+const ARROW_TYPES = import.meta.glob<string>("/node_modules/apache-arrow/**/*.d.ts", {
+  query: "?raw",
+  import: "default",
+});
+const FLATBUFFERS_TYPES = import.meta.glob<string>("/node_modules/flatbuffers/js/*.d.ts", {
+  query: "?raw",
+  import: "default",
+});
 // fromArrow lives in the playground, not the package: user code imports it from "playground/arrow".
-const ARROW_ADAPTER_SOURCES = import.meta.glob<string>("../arrow/*.ts", { query: "?raw", import: "default" });
+const ARROW_ADAPTER_SOURCES = import.meta.glob<string>("../arrow/*.ts", {
+  query: "?raw",
+  import: "default",
+});
 const LIBRARY_SOURCES = import.meta.glob<string>(
-  ["../../../packages/arrow-frame-ts/src/index.ts", "../../../packages/arrow-frame-ts/src/core/data-frame/**/*.ts"],
+  [
+    "../../../packages/arrow-frame-ts/src/index.ts",
+    "../../../packages/arrow-frame-ts/src/core/data-frame/**/*.ts",
+  ],
   { query: "?raw", import: "default" },
 );
 
@@ -110,7 +126,8 @@ function setUpTypeScript(): Promise<void> {
     allowNonTsExtensions: true,
   });
 
-  const add = (path: string, content: string) => ts.typescriptDefaults.addExtraLib(content, `file:///node_modules/${path}`);
+  const add = (path: string, content: string) =>
+    ts.typescriptDefaults.addExtraLib(content, `file:///node_modules/${path}`);
 
   const load = (files: Record<string, () => Promise<string>>, toPath: (file: string) => string) =>
     Promise.all(Object.entries(files).map(async ([file, read]) => add(toPath(file), await read())));
@@ -118,11 +135,19 @@ function setUpTypeScript(): Promise<void> {
   return Promise.all([
     load(ARROW_TYPES, (f) => f.replace("/node_modules/", "")),
     load(FLATBUFFERS_TYPES, (f) => f.replace("/node_modules/", "")),
-    load(LIBRARY_SOURCES, (f) => f.replace("../../../packages/arrow-frame-ts/src/", "arrow-frame-ts/")),
+    load(LIBRARY_SOURCES, (f) =>
+      f.replace("../../../packages/arrow-frame-ts/src/", "arrow-frame-ts/"),
+    ),
     load(ARROW_ADAPTER_SOURCES, (f) => f.replace("../arrow/", "playground/arrow/")),
   ]).then(() => {
-    add("apache-arrow/package.json", JSON.stringify({ name: "apache-arrow", types: "Arrow.dom.d.ts" }));
-    add("flatbuffers/package.json", JSON.stringify({ name: "flatbuffers", types: "js/flatbuffers.d.ts" }));
+    add(
+      "apache-arrow/package.json",
+      JSON.stringify({ name: "apache-arrow", types: "Arrow.dom.d.ts" }),
+    );
+    add(
+      "flatbuffers/package.json",
+      JSON.stringify({ name: "flatbuffers", types: "js/flatbuffers.d.ts" }),
+    );
     declarePlayground();
   });
 }
@@ -135,7 +160,10 @@ export interface PlaygroundEvents {
   /** The error of the last run and the file it came from ("" when it ran cleanly). */
   onError(text: string, file: string): void;
   /** The DataFrame a file exported, after each run of it. */
-  onResult(frame: arrowFrame.DataFrame<Record<string, arrowFrame.ColumnData>> | undefined, file: string): void;
+  onResult(
+    frame: arrowFrame.DataFrame<Record<string, arrowFrame.ColumnData>> | undefined,
+    file: string,
+  ): void;
   /** The list of files changed (created or deleted). */
   onFiles(files: string[]): void;
 }
@@ -178,7 +206,10 @@ export async function createPlayground(events: PlaygroundEvents): Promise<Playgr
 
   function save() {
     try {
-      localStorage.setItem(FILES_KEY, JSON.stringify([...models].map(([name, m]) => [name, m.getValue()])));
+      localStorage.setItem(
+        FILES_KEY,
+        JSON.stringify([...models].map(([name, m]) => [name, m.getValue()])),
+      );
     } catch {
       // Not saved; the code still runs.
     }
@@ -214,7 +245,8 @@ export async function createPlayground(events: PlaygroundEvents): Promise<Playgr
 
     const exports: { default?: unknown } = {};
     const require = (name: string) => {
-      if (!Object.hasOwn(MODULES, name)) throw new Error(`Unknown module "${name}". Available: ${Object.keys(MODULES).join(", ")}`);
+      if (!Object.hasOwn(MODULES, name))
+        throw new Error(`Unknown module "${name}". Available: ${Object.keys(MODULES).join(", ")}`);
       return MODULES[name]!();
     };
 
@@ -258,7 +290,9 @@ export async function createPlayground(events: PlaygroundEvents): Promise<Playgr
           return [{ range: model.getFullModelRange(), text }];
         } catch (error) {
           // Usually a syntax error: say so instead of failing silently.
-          events.onStatus(`Can't format: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
+          events.onStatus(
+            `Can't format: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`,
+          );
           return [];
         }
       },

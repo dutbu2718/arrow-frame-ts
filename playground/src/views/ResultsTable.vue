@@ -45,7 +45,9 @@ const view = computed(() => {
 
   try {
     const rows = Array.from(frame.rows(), (i) => ({ i }));
-    const columns = Object.entries(frame.cols).map(([name, accessor]) => toColumn(name, accessor().data));
+    const columns = Object.entries(frame.cols).map(([name, accessor]) =>
+      toColumn(name, accessor().data),
+    );
     return { rows, columns, total: frame.rowCount, error: "" };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -54,7 +56,9 @@ const view = computed(() => {
 });
 
 function toColumn(name: string, data: unknown): Column {
-  const vector = data as { get?: (i: number) => unknown; type?: { toString(): string } } | undefined;
+  const vector = data as
+    | { get?: (i: number) => unknown; type?: { toString(): string } }
+    | undefined;
 
   if (typeof vector?.get === "function") {
     const type = vector.type?.toString() ?? "vector";
@@ -73,16 +77,14 @@ function toColumn(name: string, data: unknown): Column {
 const columnInfo = computed(() => new Map(view.value.columns.map((c) => [c.name, c])));
 
 const columns = computed(() =>
-  view.value.columns.map(
-    (col): ColumnDef<typeof features, GridRow, unknown> => ({
-      id: col.name,
-      header: col.name,
-      accessorFn: (row) => col.get(row.i),
-      size: 150,
-      minSize: 60,
-      sortUndefined: "last",
-    }),
-  ),
+  view.value.columns.map((col): ColumnDef<typeof features, GridRow, unknown> => ({
+    id: col.name,
+    header: col.name,
+    accessorFn: (row) => col.get(row.i),
+    size: 150,
+    minSize: 60,
+    sortUndefined: "last",
+  })),
 );
 
 const table = useTable<typeof features, GridRow>({
@@ -146,17 +148,25 @@ function bindResize(el: unknown, handler: (event: unknown) => void) {
         <span class="title">Results</span>
         <span>
           {{ view.rows.length.toLocaleString() }} rows
-          <template v-if="view.rows.length !== view.total">of {{ view.total.toLocaleString() }}</template>
+          <template v-if="view.rows.length !== view.total"
+            >of {{ view.total.toLocaleString() }}</template
+          >
           · {{ view.columns.length }} columns
         </span>
-        <span class="hint">Click a header to sort, Shift+click to add a sort, drag its edge to resize</span>
+        <span class="hint"
+          >Click a header to sort, Shift+click to add a sort, drag its edge to resize</span
+        >
       </header>
 
       <div ref="scrollEl" class="scroll">
         <table :style="{ width: `${tableWidth}px` }">
           <colgroup>
             <col :style="{ width: `${ROW_NUMBER_WIDTH}px` }" />
-            <col v-for="header in table.getFlatHeaders()" :key="header.id" :style="{ width: `${header.getSize()}px` }" />
+            <col
+              v-for="header in table.getFlatHeaders()"
+              :key="header.id"
+              :style="{ width: `${header.getSize()}px` }"
+            />
           </colgroup>
           <thead>
             <tr v-for="group in table.getHeaderGroups()" :key="group.id">
@@ -174,7 +184,11 @@ function bindResize(el: unknown, handler: (event: unknown) => void) {
                       : 'none'
                 "
               >
-                <button type="button" class="sort" @click="header.column.getToggleSortingHandler()?.($event)">
+                <button
+                  type="button"
+                  class="sort"
+                  @click="header.column.getToggleSortingHandler()?.($event)"
+                >
                   <span class="name">{{ header.id }}</span>
                   <ArrowUp v-if="header.column.getIsSorted() === 'asc'" class="icon on" />
                   <ArrowDown v-else-if="header.column.getIsSorted() === 'desc'" class="icon on" />
@@ -193,20 +207,29 @@ function bindResize(el: unknown, handler: (event: unknown) => void) {
           </thead>
           <tbody>
             <tr v-if="padTop > 0" aria-hidden="true">
-              <td :colspan="view.columns.length + 1" :style="{ height: `${padTop}px`, padding: 0, border: 0 }"></td>
+              <td
+                :colspan="view.columns.length + 1"
+                :style="{ height: `${padTop}px`, padding: 0, border: 0 }"
+              ></td>
             </tr>
             <tr v-for="item in items" :key="item.index">
               <td class="idx">{{ (item.index + 1).toLocaleString() }}</td>
               <td
                 v-for="cell in rows[item.index]!.getAllCells()"
                 :key="cell.id"
-                :class="{ num: columnInfo.get(cell.column.id)?.numeric, null: cell.getValue() == null }"
+                :class="{
+                  num: columnInfo.get(cell.column.id)?.numeric,
+                  null: cell.getValue() == null,
+                }"
               >
                 {{ format(cell.getValue()) }}
               </td>
             </tr>
             <tr v-if="padBottom > 0" aria-hidden="true">
-              <td :colspan="view.columns.length + 1" :style="{ height: `${padBottom}px`, padding: 0, border: 0 }"></td>
+              <td
+                :colspan="view.columns.length + 1"
+                :style="{ height: `${padBottom}px`, padding: 0, border: 0 }"
+              ></td>
             </tr>
           </tbody>
         </table>
@@ -327,7 +350,10 @@ th {
 th .type {
   display: block;
   color: var(--muted-foreground);
-  font: 11px ui-monospace, Consolas, monospace;
+  font:
+    11px ui-monospace,
+    Consolas,
+    monospace;
 }
 
 .resizer {

@@ -54,7 +54,12 @@ function build() {
   const weather = Float64Array.from({ length: DAYS * 24 }, (_, i) => {
     const d = i / 24;
     const h = i % 24;
-    return 11 - 9 * Math.cos(((d + 10) / 365) * 2 * Math.PI) - 4 * Math.cos(((h - 3) / 24) * 2 * Math.PI) + (next() - 0.5) * 3;
+    return (
+      11 -
+      9 * Math.cos(((d + 10) / 365) * 2 * Math.PI) -
+      4 * Math.cos(((h - 3) / 24) * 2 * Math.PI) +
+      (next() - 0.5) * 3
+    );
   });
 
   let row = 0;

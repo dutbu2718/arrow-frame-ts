@@ -32,7 +32,6 @@ onBeforeUnmount(() => detach());
       v-if="error"
       class="max-h-[35%] shrink-0 overflow-auto border-t bg-red-50 px-3 py-2 font-mono text-xs whitespace-pre-wrap text-red-700"
       role="alert"
-      >{{ error }}</pre
-    >
+      >{{ error }}</pre>
   </section>
 </template>

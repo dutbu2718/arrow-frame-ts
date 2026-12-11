@@ -1,8 +1,10 @@
 # arrow-frame-ts
 
-### Status
-
-<kbd>Experimenting.</kbd>
+![status: experimenting](https://img.shields.io/badge/status-experimenting-orange)
+![dependencies: 0](https://img.shields.io/badge/dependencies-0-blue)
+![TypeScript](https://img.shields.io/badge/-TypeScript-3178C6?logo=typescript&logoColor=white)
+![Apache Arrow](https://img.shields.io/badge/Apache_Arrow-columnar-555)
+[![license: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 ### Problem space
 
@@ -47,10 +49,10 @@ const df = DataFrame.from(fromArrow(table))
 
 <kbd>Derived columns are only computed when something reads them; a column left out of <code>select()</code> is never computed.</kbd>
 
-| Path | What |
-| --- | --- |
+| Path                      | What                                                                                                                                                                                                          |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `packages/arrow-frame-ts` | The npm package, no dependencies. `arrow-frame-ts`: `DataFrame` (`derive`, `select`, `filter`, `sort`) over any `{ data }` columns. `arrow-frame-ts/devtools`: recorder of frames and their computation graph |
-| `playground` | Vite app to poke at it: Monaco editor, Apache Arrow sample data and `fromArrow`, CSV/Excel import, results table, graph view. Uses the package source directly |
+| `playground`              | Vite app to poke at it: Monaco editor, Apache Arrow sample data and `fromArrow`, CSV/Excel import, results table, graph view. Uses the package source directly                                                |
 
 <kbd>A <a href="https://viteplus.dev/guide/monorepo">Vite+ monorepo</a> (pnpm workspaces). Lint and format config is shared in the root <code>vite.config.ts</code>.</kbd>
 
@@ -92,7 +94,6 @@ Open http://localhost:5173 in your browser.
 <kbd>Edit the code in the playground, Ctrl+Enter (Cmd+Enter on Mac) runs it. The exported frame shows up in Results and Graph.</kbd>
 
 ![Playground: add a column to select(), run, and see it computed in the Graph](playground/src/assets/docs/playground.gif)
-
 
 ### License
 

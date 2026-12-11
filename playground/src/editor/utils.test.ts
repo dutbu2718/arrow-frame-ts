@@ -17,6 +17,7 @@ test("moves the short-lived arrow-frame-ts/arrow entry", () => {
 });
 
 test("leaves current code alone", () => {
-  const current = 'import { DataFrame } from "arrow-frame-ts";\nimport { fromArrow } from "playground/arrow";';
+  const current =
+    'import { DataFrame } from "arrow-frame-ts";\nimport { fromArrow } from "playground/arrow";';
   expect(migrateImports(current)).toBe(current);
 });

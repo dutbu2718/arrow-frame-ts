@@ -38,7 +38,8 @@ const stepIndex = ref<number>();
 // The exported frame and the steps that built it, first step first.
 const chain = computed(() => {
   const list: Frame[] = [];
-  for (let f: Frame | undefined = result.value; f; f = f.step.parent as Frame | undefined) list.unshift(f);
+  for (let f: Frame | undefined = result.value; f; f = f.step.parent as Frame | undefined)
+    list.unshift(f);
   return list;
 });
 const frame = computed(() => chain.value[stepIndex.value ?? chain.value.length - 1]);
@@ -65,8 +66,15 @@ function toData(n: AccessorNode, own: boolean): NodeData {
   return {
     label: label(n),
     kind: n.kind,
-    state: n.state === "failed" ? "failed" : n.kind === "source" ? "source" : lazy ? "lazy" : "computed",
-    line2: lazy ? (n.kind === "source" ? "not read yet" : "never needed") : n.state === "failed" ? "failed" : `${ms(n.ms)} · ${formatBytes(n.bytes)}`,
+    state:
+      n.state === "failed" ? "failed" : n.kind === "source" ? "source" : lazy ? "lazy" : "computed",
+    line2: lazy
+      ? n.kind === "source"
+        ? "not read yet"
+        : "never needed"
+      : n.state === "failed"
+        ? "failed"
+        : `${ms(n.ms)} · ${formatBytes(n.bytes)}`,
     line3: n.eager ? "computed during an operation" : `runs ${n.runs} · hits ${n.hits}`,
     eager: Boolean(n.eager),
     own,
@@ -78,7 +86,8 @@ const view = computed(() => {
 
   const id = frame.value ? recorder.idOf(frame.value) : undefined;
   const record = id === undefined ? undefined : recorder.frames.get(id);
-  if (!record) return { nodes: [] as Node<NodeData>[], edges: [] as Edge[], accessors: [] as AccessorNode[] };
+  if (!record)
+    return { nodes: [] as Node<NodeData>[], edges: [] as Edge[], accessors: [] as AccessorNode[] };
 
   const own = new Set([...Object.values(record.cols), record.keep, record.indices, record.rows]);
   const accessors = recorder.graph(record);
@@ -141,7 +150,13 @@ const details = computed(() => {
       ["Memory", node.state === "computed" ? formatBytes(node.bytes) : "–"],
       ["Pulled by", node.pulledBy === undefined ? "–" : name(node.pulledBy)],
       ["Reads", [...node.deps].map(name).join(", ") || "–"],
-      ["Read by", view.value.accessors.filter((n) => n.deps.has(node.id)).map(label).join(", ") || "–"],
+      [
+        "Read by",
+        view.value.accessors
+          .filter((n) => n.deps.has(node.id))
+          .map(label)
+          .join(", ") || "–",
+      ],
       ...(node.eager ? [["Lazy", "No: it ran while an operation was building its frame"]] : []),
       ...(node.error ? [["Error", node.error]] : []),
     ] as [string, string][],
@@ -158,7 +173,9 @@ const STATE_CLASS: Record<NodeData["state"], string> = {
 
 <template>
   <div class="h-full bg-neutral-50">
-    <p v-if="!frame" class="p-4 text-sm text-muted-foreground">Export a DataFrame to see its dependency graph.</p>
+    <p v-if="!frame" class="p-4 text-sm text-muted-foreground">
+      Export a DataFrame to see its dependency graph.
+    </p>
 
     <VueFlow
       v-else
@@ -186,21 +203,37 @@ const STATE_CLASS: Record<NodeData["state"], string> = {
         >
           <Handle type="target" :position="Position.Left" class="!border-0 !bg-neutral-400" />
           <div class="flex items-center gap-1.5">
-            <component :is="KIND_ICON[(data as NodeData).kind]" class="size-3.5 shrink-0 text-neutral-500" aria-hidden="true" />
-            <span class="truncate text-[13px] font-semibold text-neutral-900">{{ (data as NodeData).label }}</span>
+            <component
+              :is="KIND_ICON[(data as NodeData).kind]"
+              class="size-3.5 shrink-0 text-neutral-500"
+              aria-hidden="true"
+            />
+            <span class="truncate text-[13px] font-semibold text-neutral-900">{{
+              (data as NodeData).label
+            }}</span>
             <span class="text-neutral-500">{{ (data as NodeData).kind }}</span>
           </div>
           <div class="truncate text-neutral-600">{{ (data as NodeData).line2 }}</div>
-          <div class="truncate" :class="(data as NodeData).eager ? 'text-orange-600' : 'text-neutral-500'">
+          <div
+            class="truncate"
+            :class="(data as NodeData).eager ? 'text-orange-600' : 'text-neutral-500'"
+          >
             {{ (data as NodeData).line3 }}
           </div>
           <Handle type="source" :position="Position.Right" class="!border-0 !bg-neutral-400" />
         </div>
       </template>
 
-      <Panel position="top-left" class="flex items-center gap-2 rounded-md border bg-white px-2 py-1 text-xs shadow-sm">
+      <Panel
+        position="top-left"
+        class="flex items-center gap-2 rounded-md border bg-white px-2 py-1 text-xs shadow-sm"
+      >
         <label class="sr-only" for="graph-step">Frame</label>
-        <select id="graph-step" v-model.number="stepIndex" class="max-w-48 truncate bg-transparent font-mono">
+        <select
+          id="graph-step"
+          v-model.number="stepIndex"
+          class="max-w-48 truncate bg-transparent font-mono"
+        >
           <option :value="undefined">{{ chain.at(-1)?.step.op }} (export)</option>
           <option v-for="(f, i) in chain.slice(0, -1)" :key="i" :value="i">{{ f.step.op }}</option>
         </select>
@@ -214,8 +247,13 @@ const STATE_CLASS: Record<NodeData["state"], string> = {
         aria-live="polite"
       >
         <h3 class="mb-2 flex items-center gap-1.5 text-sm font-semibold">
-          <component :is="KIND_ICON[details.kind]" class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          {{ details.title }} <span class="font-normal text-muted-foreground">{{ details.kind }}</span>
+          <component
+            :is="KIND_ICON[details.kind]"
+            class="size-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          {{ details.title }}
+          <span class="font-normal text-muted-foreground">{{ details.kind }}</span>
         </h3>
         <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
           <template v-for="[term, value] in details.rows" :key="term">
@@ -226,11 +264,32 @@ const STATE_CLASS: Record<NodeData["state"], string> = {
       </Panel>
 
       <Panel position="bottom-left" class="flex gap-3 text-[11px] text-muted-foreground">
-        <span><i class="mr-1 inline-block size-2.5 rounded-sm border border-yellow-600 bg-yellow-50"></i>computed</span>
-        <span><i class="mr-1 inline-block size-2.5 rounded-sm border border-dashed border-neutral-400"></i>never needed</span>
-        <span><i class="mr-1 inline-block size-2.5 rounded-sm border border-neutral-300 bg-neutral-100"></i>source</span>
-        <span><i class="mr-1 inline-block size-2.5 rounded-sm border border-red-500 bg-red-50"></i>failed</span>
-        <span><i class="mr-1 inline-block size-2.5 rounded-sm ring-2 ring-orange-500"></i>not lazy</span>
+        <span
+          ><i
+            class="mr-1 inline-block size-2.5 rounded-sm border border-yellow-600 bg-yellow-50"
+          ></i
+          >computed</span
+        >
+        <span
+          ><i
+            class="mr-1 inline-block size-2.5 rounded-sm border border-dashed border-neutral-400"
+          ></i
+          >never needed</span
+        >
+        <span
+          ><i
+            class="mr-1 inline-block size-2.5 rounded-sm border border-neutral-300 bg-neutral-100"
+          ></i
+          >source</span
+        >
+        <span
+          ><i class="mr-1 inline-block size-2.5 rounded-sm border border-red-500 bg-red-50"></i
+          >failed</span
+        >
+        <span
+          ><i class="mr-1 inline-block size-2.5 rounded-sm ring-2 ring-orange-500"></i>not
+          lazy</span
+        >
       </Panel>
 
       <Background />

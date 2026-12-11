@@ -81,14 +81,21 @@ type Position = Parameters<DockviewApi["addPanel"]>[0]["position"];
 
 let api: DockviewApi | undefined;
 /** Shown means open and not collapsed. */
-const shown = reactive<Record<PanelId, boolean>>({ editor: false, results: false, graph: false, data: false });
+const shown = reactive<Record<PanelId, boolean>>({
+  editor: false,
+  results: false,
+  graph: false,
+  data: false,
+});
 const active = ref<string>();
 
 // Copy a data source name to paste into the code.
 const { copy, copied, text: copiedText } = useClipboard({ legacy: true });
 
 // Where a panel goes when added, next to the panel it sits by.
-const HOME: Partial<Record<PanelId, { referencePanel?: PanelId; direction: "below" | "within" | "right" }>> = {
+const HOME: Partial<
+  Record<PanelId, { referencePanel?: PanelId; direction: "below" | "within" | "right" }>
+> = {
   results: { referencePanel: "editor", direction: "below" },
   // Same pane as results, as a tab: you check one or the other while writing. Float it from its tab bar.
   graph: { referencePanel: "results", direction: "within" },
@@ -130,7 +137,9 @@ function sync() {
     const panel = api.getPanel(id);
     shown[id] = !!panel && panel.group.api.isVisible;
   }
-  minimized.value = (Object.keys(PANELS) as PanelId[]).filter((id) => api!.getPanel(id) && !shown[id]);
+  minimized.value = (Object.keys(PANELS) as PanelId[]).filter(
+    (id) => api!.getPanel(id) && !shown[id],
+  );
   active.value = api.activePanel?.id;
   layoutTick.value++;
 }
@@ -267,7 +276,9 @@ function resetLayout() {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" class="pointer-events-none">
-              <div class="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <div
+                class="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground"
+              >
                 <Sheet class="size-4" />
               </div>
               <div class="grid flex-1 text-left text-sm leading-tight">
@@ -284,7 +295,11 @@ function resetLayout() {
           <SidebarGroupLabel>Panels</SidebarGroupLabel>
           <SidebarMenu>
             <SidebarMenuItem v-for="(panel, id) in PANELS" :key="id">
-              <SidebarMenuButton :tooltip="panel.title" :is-active="active === id" @click="reveal(id)">
+              <SidebarMenuButton
+                :tooltip="panel.title"
+                :is-active="active === id"
+                @click="reveal(id)"
+              >
                 <component :is="panel.icon" />
                 <span>{{ panel.title }}</span>
               </SidebarMenuButton>
@@ -310,7 +325,9 @@ function resetLayout() {
                 <Database />
                 <span>{{ source.name }}</span>
               </SidebarMenuButton>
-              <SidebarMenuBadge class="group-focus-within/menu-item:opacity-0 group-hover/menu-item:opacity-0">
+              <SidebarMenuBadge
+                class="group-focus-within/menu-item:opacity-0 group-hover/menu-item:opacity-0"
+              >
                 {{ source.rows.toLocaleString() }}
               </SidebarMenuBadge>
               <SidebarMenuAction
@@ -336,7 +353,11 @@ function resetLayout() {
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton tooltip="Reset this workspace's code" :disabled="!playground" @click="resetWorkspace()">
+            <SidebarMenuButton
+              tooltip="Reset this workspace's code"
+              :disabled="!playground"
+              @click="resetWorkspace()"
+            >
               <RotateCcw />
               <span>Reset code</span>
             </SidebarMenuButton>
@@ -352,7 +373,11 @@ function resetLayout() {
         <Separator orientation="vertical" class="mx-1 h-4!" />
         <!-- Workspaces: each has its own main.ts, results, graph and data. -->
         <nav class="flex min-w-0 items-center gap-1 overflow-x-auto" aria-label="Workspaces">
-          <div v-for="name in workspaces" :key="name" class="group relative flex shrink-0 items-center">
+          <div
+            v-for="name in workspaces"
+            :key="name"
+            class="group relative flex shrink-0 items-center"
+          >
             <button
               type="button"
               class="flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
@@ -392,7 +417,9 @@ function resetLayout() {
           </Button>
         </nav>
 
-        <span class="ml-auto truncate text-sm text-muted-foreground" aria-live="polite">{{ status }}</span>
+        <span class="ml-auto truncate text-sm text-muted-foreground" aria-live="polite">{{
+          status
+        }}</span>
 
         <Button
           size="icon"
@@ -428,7 +455,9 @@ function resetLayout() {
         <Button size="sm" :disabled="!playground" @click="runWorkspace()">
           <Play />
           Run
-          <kbd class="ml-1 inline-flex items-center gap-0.5 text-xs opacity-60">Ctrl <CornerDownLeft class="size-3" aria-label="Enter" /></kbd>
+          <kbd class="ml-1 inline-flex items-center gap-0.5 text-xs opacity-60"
+            >Ctrl <CornerDownLeft class="size-3" aria-label="Enter"
+          /></kbd>
         </Button>
       </header>
 
@@ -450,14 +479,23 @@ function resetLayout() {
               <PanelsTopLeft v-if="isFloatingGroup(group)" />
               <PictureInPicture2 v-else />
             </button>
-            <button type="button" class="pane-action" title="Minimize" aria-label="Minimize" @click="minimize(group)">
+            <button
+              type="button"
+              class="pane-action"
+              title="Minimize"
+              aria-label="Minimize"
+              @click="minimize(group)"
+            >
               <Minus />
             </button>
           </div>
         </template>
       </DockviewVue>
 
-      <footer v-if="minimized.length" class="flex h-9 shrink-0 items-center gap-1.5 border-t bg-muted px-3 text-xs">
+      <footer
+        v-if="minimized.length"
+        class="flex h-9 shrink-0 items-center gap-1.5 border-t bg-muted px-3 text-xs"
+      >
         <span class="mr-1 text-muted-foreground">Minimized</span>
         <Button
           v-for="id in minimized"

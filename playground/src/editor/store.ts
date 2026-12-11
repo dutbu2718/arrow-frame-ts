@@ -44,7 +44,6 @@ getRecorder().subscribe(() => {
   });
 });
 
-
 let starting: Promise<Playground> | undefined;
 
 /** Loads Monaco and the playground once; every panel waits on the same instance. */
@@ -122,7 +121,10 @@ export function attachView(
 
 /** Adds CSV/Excel files as tables importable from "playground"; reports in the status line. */
 export async function importFiles(files: Iterable<File>): Promise<void> {
-  const [module, { importFile }] = await Promise.all([import("./playground"), import("./importer")]);
+  const [module, { importFile }] = await Promise.all([
+    import("./playground"),
+    import("./importer"),
+  ]);
   await usePlayground();
 
   const added: string[] = [];
@@ -134,8 +136,12 @@ export async function importFiles(files: Iterable<File>): Promise<void> {
         added.push(`${name} (${table.numRows.toLocaleString()} rows)`);
       }
     } catch (e) {
-      errors.value = { ...errors.value, [currentWorkspace.value]: `Could not import ${file.name}: ${e instanceof Error ? e.message : String(e)}` };
+      errors.value = {
+        ...errors.value,
+        [currentWorkspace.value]: `Could not import ${file.name}: ${e instanceof Error ? e.message : String(e)}`,
+      };
     }
   }
-  if (added.length) status.value = `Imported ${added.join(", ")}. Use: import { ${added.map((a) => a.split(" ")[0]).join(", ")} } from "playground"`;
+  if (added.length)
+    status.value = `Imported ${added.join(", ")}. Use: import { ${added.map((a) => a.split(" ")[0]).join(", ")} } from "playground"`;
 }
