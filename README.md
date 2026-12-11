@@ -6,7 +6,7 @@
 ![Apache Arrow](https://img.shields.io/badge/Apache_Arrow-columnar-555)
 [![license: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**Jump to:** [Problem space](#problem-space) · [What's here](#whats-here) · [Run it](#run-it) · [Dev container setup](#setup-with-the-dev-container) · [Playground](#playground) · [License](#license)
+**Jump to:** [Problem space](#problem-space) · [What's here](#whats-here) · [Run it](#run-it) · [Dev container setup](#setup-with-the-dev-container) · [Playground](#playground) · [Contributors](#contributors) · [License](#license)
 
 ### Problem space
 
@@ -98,6 +98,11 @@ Open http://localhost:5173 in your browser.
 <kbd>Edit the code in the playground, Ctrl+Enter (Cmd+Enter on Mac) runs it. The exported frame shows up in Results and Graph.</kbd>
 
 ![Playground: add a column to select(), run, and see it computed in the Graph](playground/src/assets/docs/playground.gif)
+
+### Contributors
+
+- Dutsadi Bunliang
+- [Claude](https://claude.com/claude-code) (Anthropic), AI pair programmer
 
 ### License
 
